@@ -1,45 +1,39 @@
 package main
 
 import (
-	"log/slog"
+	"fmt"
 	"os"
 
-	"github.com/stepan41k/41k-logger/logger/slogpretty"
+	"github.com/charmbracelet/bubbles/textarea"
+	tea "github.com/charmbracelet/bubbletea"
 )
 
-const (
-	envLocal = "local"
-	envDev   = "development"
-	envProd  = "production"
-)
+func initialModel() model {
+	notesDir := "notes"
 
-func setupLogger(env string) *slog.Logger {
-	var log *slog.Logger
+	_ = os.MkdirAll(notesDir, 0755)
 
-	switch env {
-	case envLocal:
-		log = setupPrettyLogger()
-	case envDev:
-		log = slog.New(
-			slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug}),
-		)
-	case envProd:
-		log = slog.New(
-			slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}),
-		)
+	ta := textarea.New()
+	ta.Placeholder = "Напишите, что было сделано..."
+	ta.Focus()
+	ta.Prompt = "┃ "
+	ta.CharLimit = 2000
+	ta.SetWidth(60)
+	ta.SetHeight(10)
+
+	m := model{
+		state:    stateList,
+		notesDir: notesDir,
+		textarea: ta,
 	}
-
-	return log
+	m.loadNotes()
+	return m
 }
 
-func setupPrettyLogger() *slog.Logger {
-	opts := slogpretty.PrettyHandlerOptions{
-		SlogOpts: &slog.HandlerOptions{
-			Level: slog.LevelDebug,
-		},
+func main() {
+	p := tea.NewProgram(initialModel(), tea.WithAltScreen())
+	if _, err := p.Run(); err != nil {
+		fmt.Printf("Ошибка при запуске приложения: %v\n", err)
+		os.Exit(1)
 	}
-
-	handler := opts.NewPrettyHandler(os.Stdout)
-
-	return slog.New(handler)
 }
